@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LUT 与品牌水印工具</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --panel: #fffdf9;
+      --ink: #191816;
+      --muted: #706b63;
+      --line: #ddd6ca;
+      --accent: #b23a2e;
+      --accent-ink: #fff8f2;
+      --soft: #ebe3d8;
+      --shadow: 0 18px 50px rgba(42, 32, 18, .12);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: radial-gradient(circle at 20% 0%, #fffdf7 0, var(--bg) 42%, #efe7dc 100%);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      background: var(--ink);
+      color: white;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: transform .15s ease, opacity .15s ease, background .15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    .ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    .accent { background: var(--accent); color: var(--accent-ink); }
+
+    .app {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr) 330px;
+      gap: 18px;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 18px;
+      padding: 6px 2px 10px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1 {
+      font-size: clamp(28px, 4vw, 54px);
+      line-height: .96;
+      letter-spacing: 0;
+      max-width: 760px;
+    }
+
+    .subhead {
+      color: var(--muted);
+      margin-top: 10px;
+      max-width: 760px;
+      line-height: 1.65;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      background: rgba(255, 253, 249, .68);
+    }
+
+    .panel {
+      background: rgba(255, 253, 249, .88);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .panel-head {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .panel-head h2 { font-size: 17px; }
+    .panel-body { padding: 16px; }
+
+    .stack { display: grid; gap: 14px; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 86px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: var(--ink);
+      padding: 10px 11px;
+      outline: none;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="file"] {
+      width: 100%;
+      border: 1px dashed #b8afa1;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fffaf3;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: var(--soft);
+      border-radius: 8px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 10px;
+    }
+
+    .tab.active {
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: 0 4px 15px rgba(42, 32, 18, .08);
+    }
+
+    .canvas-panel {
+      min-height: 620px;
+      display: grid;
+      grid-template-rows: auto minmax(420px, 1fr) auto;
+      overflow: hidden;
+    }
+
+    .stage {
+      min-height: 420px;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background:
+        linear-gradient(45deg, rgba(0,0,0,.035) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(0,0,0,.035) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(0,0,0,.035) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(0,0,0,.035) 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 72vh;
+      background: #f2eee8;
+      border-radius: 6px;
+      box-shadow: 0 16px 45px rgba(0,0,0,.18);
+    }
+
+    .empty {
+      display: grid;
+      gap: 12px;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      padding: 36px;
+      border: 1px dashed #b8afa1;
+      border-radius: 8px;
+      background: rgba(255, 253, 249, .82);
+      max-width: 520px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 16px;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 253, 249, .82);
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .meta-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fffaf3;
+      min-width: 0;
+    }
+
+    .meta-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .meta-item strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .preset {
+      background: #fffaf3;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      text-align: left;
+      min-height: 54px;
+    }
+
+    .preset.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(178, 58, 46, .14) inset;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .lut-list {
+      max-height: 270px;
+      overflow: auto;
+      display: grid;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .lut-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fffaf3;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .lut-card h3 {
+      font-size: 14px;
+    }
+
+    .lut-card code {
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .mini-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mini-actions button {
+      flex: 1;
+      padding: 8px 9px;
+      font-size: 12px;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 1180px) {
+      .app {
+        grid-template-columns: 340px 1fr;
+      }
+      .right { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+      header {
+        display: grid;
+        align-items: start;
+      }
+      .pill { white-space: normal; }
+      .canvas-panel { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>LUT 与品牌水印工具</h1>
+        <p class="subhead">本地上传照片，读取 EXIF，套用色彩预设或 .cube LUT，再叠加品牌文字水印并导出。照片处理全部在浏览器里完成。</p>
+      </div>
+      <div class="pill" id="statusText">等待上传照片</div>
+    </header>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>输入与调色</h2>
+      </div>
+      <div class="panel-body stack">
+        <label>
+          照片
+          <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+
+        <div class="tabs">
+          <button class="tab active" data-mode="preset">预设</button>
+          <button class="tab" data-mode="cube">.cube LUT</button>
+        </div>
+
+        <div id="presetPanel" class="stack">
+          <div class="preset-grid" id="presetGrid"></div>
+          <p class="hint">这些是网页内置的近似调色预设；如果有真实 `.cube` 文件，请切到右侧上传，导出会更接近正式 LUT。</p>
+        </div>
+
+        <div id="cubePanel" class="stack hidden">
+          <label>
+            上传 .cube 文件
+            <input id="cubeInput" type="file" accept=".cube,text/plain">
+          </label>
+          <p class="hint" id="cubeStatus">暂未载入 LUT 文件。支持 17/33/64 等常见 3D LUT，强度可调。</p>
+        </div>
+
+        <label>
+          LUT 强度
+          <div class="row">
+            <input id="lutStrength" type="range" min="0" max="100" value="70">
+            <input id="lutStrengthNum" type="number" min="0" max="100" value="70">
+          </div>
+        </label>
+
+        <label>
+          曝光
+          <div class="row">
+            <input id="exposure" type="range" min="-100" max="100" value="0">
+            <input id="exposureNum" type="number" min="-100" max="100" value="0">
+          </div>
+        </label>
+
+        <label>
+          对比度
+          <div class="row">
+            <input id="contrast" type="range" min="-100" max="100" value="8">
+            <input id="contrastNum" type="number" min="-100" max="100" value="8">
+          </div>
+        </label>
+
+        <label>
+          饱和度
+          <div class="row">
+            <input id="saturation" type="range" min="-100" max="100" value="0">
+            <input id="saturationNum" type="number" min="-100" max="100" value="0">
+          </div>
+        </label>
+
+        <label>
+          色温
+          <div class="row">
+            <input id="temperature" type="range" min="-100" max="100" value="0">
+            <input id="temperatureNum" type="number" min="-100" max="100" value="0">
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel canvas-panel">
+      <div class="panel-head">
+        <h2>预览</h2>
+        <button class="ghost" id="resetBtn">重置</button>
+      </div>
+      <div class="stage">
+        <div class="empty" id="emptyState">
+          <h2>上传一张照片开始</h2>
+          <p>读取 JPEG EXIF 后，会显示相机、镜头和拍摄参数。PNG/WebP 可处理图片，但通常没有完整 EXIF。</p>
+        </div>
+        <canvas id="canvas" class="hidden"></canvas>
+      </div>
+      <div class="actions">
+        <button class="accent" id="downloadJpg" disabled>导出 JPG</button>
+        <button class="ghost" id="downloadPng" disabled>导出 PNG</button>
+        <button class="ghost" id="copyExif" disabled>复制 EXIF</button>
+      </div>
+    </section>
+
+    <section class="panel right">
+      <div class="panel-head">
+        <h2>品牌水印与资料</h2>
+      </div>
+      <div class="panel-body stack">
+        <label>
+          品牌文字
+          <input id="brandText" type="text" value="MOVUS">
+        </label>
+
+        <label>
+          字体
+          <select id="fontSelect">
+            <option value="Inter, Helvetica, Arial, sans-serif">现代无衬线</option>
+            <option value="Georgia, 'Times New Roman', serif">经典衬线</option>
+            <option value="'Arial Black', Impact, sans-serif">粗体品牌字</option>
+            <option value="'Courier New', monospace">等宽字</option>
+          </select>
+        </label>
+
+        <label>
+          上传品牌字体
+          <input id="fontInput" type="file" accept=".ttf,.otf,.woff,.woff2,font/*">
+        </label>
+
+        <label>
+          位置
+          <select id="watermarkPosition">
+            <option value="bottom-right">右下</option>
+            <option value="bottom-left">左下</option>
+            <option value="top-right">右上</option>
+            <option value="top-left">左上</option>
+            <option value="center">居中</option>
+          </select>
+        </label>
+
+        <label>
+          字号
+          <div class="row">
+            <input id="watermarkSize" type="range" min="12" max="160" value="42">
+            <input id="watermarkSizeNum" type="number" min="12" max="160" value="42">
+          </div>
+        </label>
+
+        <label>
+          不透明度
+          <div class="row">
+            <input id="watermarkOpacity" type="range" min="0" max="100" value="82">
+            <input id="watermarkOpacityNum" type="number" min="0" max="100" value="82">
+          </div>
+        </label>
+
+        <label>
+          字间距
+          <div class="row">
+            <input id="letterSpacing" type="range" min="0" max="40" value="8">
+            <input id="letterSpacingNum" type="number" min="0" max="40" value="8">
+          </div>
+        </label>
+
+        <label>
+          水印颜色
+          <select id="watermarkColor">
+            <option value="#ffffff">白色</option>
+            <option value="#111111">黑色</option>
+            <option value="#d9c8aa">暖米色</option>
+            <option value="#b23a2e">红色</option>
+          </select>
+        </label>
+
+        <div class="stack">
+          <h2>EXIF</h2>
+          <div class="meta" id="exifBox"></div>
+        </div>
+
+        <div class="stack">
+          <h2>LUT 发货资料</h2>
+          <input id="lutSearch" type="text" placeholder="搜索 LUT 名称">
+          <div class="lut-list" id="lutList"></div>
+          <p class="hint">发货链接来自 `LUT发货链接.md`。发送前仍需核对买家订单，避免错发数字商品。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const presets = [
+      { id: "neutral", name: "Neutral", desc: "标准清爽", matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1], lift: [0, 0, 0], gamma: 1 },
+      { id: "film", name: "Film Warm", desc: "暖调胶片", matrix: [1.08, .03, -.04, .02, .98, .02, -.02, .04, .92], lift: [8, 3, -8], gamma: .96 },
+      { id: "fuji", name: "Classic Fuji", desc: "经典滤镜方向", matrix: [1.04, .02, -.02, -.01, 1.02, .01, -.04, .03, .98], lift: [2, 4, -1], gamma: .98 },
+      { id: "ricoh", name: "GR Street", desc: "街拍高对比", matrix: [1.12, -.02, -.04, -.02, 1.07, -.02, -.03, .01, .96], lift: [-5, -4, -2], gamma: 1.03 },
+      { id: "cinema", name: "Cinema Soft", desc: "电影感低饱和", matrix: [.98, .03, .01, .02, .97, .01, .01, .04, .96], lift: [1, 0, 5], gamma: 1.04 },
+      { id: "mono", name: "Mono Brand", desc: "黑白品牌图", mono: true, lift: [3, 3, 3], gamma: 1.02 }
+    ];
+
+    const lutLinks = [
+      ["MovusV2", "https://pan.baidu.com/s/1Zi6Mo6udeY69Gyk7QF3tuQ?pwd=F19F", "F19F"],
+      ["电影感2·照片", "https://pan.baidu.com/s/1TOg3-quKYyT5VdbXn5YqBg?pwd=no79", "no79"],
+      ["BlaWit", "https://pan.baidu.com/s/1U3XgN8o-u8qNzGgQjNZFMw?pwd=b75p", "b75p"],
+      ["胶片感套装", "https://pan.baidu.com/s/1dRzj3YTcoaLsPm7X9aFC8g?pwd=6a7L", "6a7L"],
+      ["FL·索尼创意", "https://pan.baidu.com/s/1Ti4-HL3ESmg475HuQ7j1-A?pwd=4P4p", "4P4p"],
+      ["Portry", "https://pan.baidu.com/s/1txdQxMcu4-c9EATZRA9B3A?pwd=9cgd", "9cgd"],
+      ["富士套装·照片", "https://pan.baidu.com/s/1i63RDf527tpND9CmfFQrgQ?pwd=2D7t", "2D7t"],
+      ["CC", "https://pan.baidu.com/s/1SY6yDflCMdW-HBGUZe5TTw?pwd=3GR5", "3GR5"],
+      ["CN", "https://pan.baidu.com/s/1xY8ob_IYmTfjiko7yUkLaA?pwd=7k2y", "7k2y"],
+      ["理光GR套装", "https://pan.baidu.com/s/1zP6tNuLBGiAI8pb6FNGvEQ?pwd=3B63", "3B63"],
+      ["毒德套装·照片", "https://pan.baidu.com/s/1g3bTjhf8GUIydasPeSTkBQ?pwd=EA6b", "EA6b"],
+      ["富士套装2·照片", "https://pan.baidu.com/s/1ZWxO93hnn3Uglxt9w8vZ5g?pwd=jQ57", "jQ57"],
+      ["NN", "https://pan.baidu.com/s/1IA9SKogqy0oUlO08R-2h5w?pwd=6B4k", "6B4k"],
+      ["RA", "https://pan.baidu.com/s/1bUr4AV9VEw5nLKhJW1Hx2w?pwd=1974", "1974"],
+      ["富士四合一", "https://pan.baidu.com/s/1yFRWSewi-dsIVoG8Oh1jnQ?pwd=1761", "1761"]
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const state = {
+      fileName: "",
+      sourceImage: null,
+      sourceCanvas: document.createElement("canvas"),
+      exif: {},
+      orientation: 1,
+      selectedPreset: presets[1],
+      cube: null,
+      mode: "preset"
+    };
+
+    const controls = [
+      "lutStrength", "exposure", "contrast", "saturation", "temperature",
+      "watermarkSize", "watermarkOpacity", "letterSpacing"
+    ];
+
+    controls.forEach((id) => {
+      const range = $(id);
+      const number = $(id + "Num");
+      const sync = (from, to) => {
+        to.value = from.value;
+        render();
+      };
+      range.addEventListener("input", () => sync(range, number));
+      number.addEventListener("input", () => sync(number, range));
+    });
+
+    ["brandText", "fontSelect", "watermarkPosition", "watermarkColor"].forEach((id) => {
+      $(id).addEventListener("input", render);
+    });
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.mode = tab.dataset.mode;
+        document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item === tab));
+        $("presetPanel").classList.toggle("hidden", state.mode !== "preset");
+        $("cubePanel").classList.toggle("hidden", state.mode !== "cube");
+        render();
+      });
+    });
+
+    function clamp(value, min = 0, max = 255) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function setStatus(text) {
+      $("statusText").textContent = text;
+    }
+
+    function renderPresets() {
+      $("presetGrid").innerHTML = "";
+      presets.forEach((preset) => {
+        const button = document.createElement("button");
+        button.className = "preset" + (preset.id === state.selectedPreset.id ? " active" : "");
+        button.innerHTML = `<strong>${preset.name}</strong><br><span>${preset.desc}</span>`;
+        button.addEventListener("click", () => {
+          state.selectedPreset = preset;
+          renderPresets();
+          render();
+        });
+        $("presetGrid").appendChild(button);
+      });
+    }
+
+    function renderLutList() {
+      const keyword = $("lutSearch").value.trim().toLowerCase();
+      $("lutList").innerHTML = "";
+      lutLinks.filter(([name]) => name.toLowerCase().includes(keyword)).forEach(([name, link, code]) => {
+        const card = document.createElement("div");
+        card.className = "lut-card";
+        const text = `【超级会员】通过百度网盘分享的文件：${name}\n链接：${link}\n提取码：${code}\n复制这段内容打开「百度网盘APP 即可获取」谢谢支持 欢迎返图&反馈`;
+        card.innerHTML = `
+          <h3>${name}</h3>
+          <code>提取码：${code}</code>
+          <div class="mini-actions">
+            <button class="ghost" type="button">复制</button>
+            <button class="ghost" type="button">打开</button>
+          </div>
+        `;
+        const [copyBtn, openBtn] = card.querySelectorAll("button");
+        copyBtn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = "已复制";
+          setTimeout(() => copyBtn.textContent = "复制", 1200);
+        });
+        openBtn.addEventListener("click", () => window.open(link, "_blank", "noopener"));
+        $("lutList").appendChild(card);
+      });
+    }
+
+    $("lutSearch").addEventListener("input", renderLutList);
+
+    $("imageInput").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      state.fileName = file.name;
+      setStatus("正在读取照片与 EXIF");
+      const buffer = await file.arrayBuffer();
+      state.exif = parseExif(buffer);
+      state.orientation = Number(state.exif.Orientation || 1);
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        state.sourceImage = image;
+        prepareSourceCanvas();
+        URL.revokeObjectURL(url);
+        $("emptyState").classList.add("hidden");
+        canvas.classList.remove("hidden");
+        $("downloadJpg").disabled = false;
+        $("downloadPng").disabled = false;
+        $("copyExif").disabled = false;
+        renderExif();
+        render();
+        setStatus("已读取照片，可调色导出");
+      };
+      image.src = url;
+    });
+
+    $("cubeInput").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        state.cube = parseCube(await file.text());
+        $("cubeStatus").textContent = `已载入 ${file.name}，LUT 尺寸 ${state.cube.size}。`;
+      } catch (error) {
+        state.cube = null;
+        $("cubeStatus").textContent = `LUT 解析失败：${error.message}`;
+      }
+      render();
+    });
+
+    $("fontInput").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const fontName = "BrandFont-" + Date.now();
+      const font = new FontFace(fontName, await file.arrayBuffer());
+      await font.load();
+      document.fonts.add(font);
+      const option = document.createElement("option");
+      option.value = fontName;
+      option.textContent = file.name.replace(/\.(ttf|otf|woff2?|font)$/i, "");
+      $("fontSelect").appendChild(option);
+      $("fontSelect").value = fontName;
+      render();
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      $("lutStrength").value = $("lutStrengthNum").value = 70;
+      $("exposure").value = $("exposureNum").value = 0;
+      $("contrast").value = $("contrastNum").value = 8;
+      $("saturation").value = $("saturationNum").value = 0;
+      $("temperature").value = $("temperatureNum").value = 0;
+      $("watermarkSize").value = $("watermarkSizeNum").value = 42;
+      $("watermarkOpacity").value = $("watermarkOpacityNum").value = 82;
+      $("letterSpacing").value = $("letterSpacingNum").value = 8;
+      render();
+    });
+
+    $("downloadJpg").addEventListener("click", () => download("image/jpeg", "jpg"));
+    $("downloadPng").addEventListener("click", () => download("image/png", "png"));
+    $("copyExif").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(formatExif(state.exif));
+      $("copyExif").textContent = "已复制 EXIF";
+      setTimeout(() => $("copyExif").textContent = "复制 EXIF", 1300);
+    });
+
+    function prepareSourceCanvas() {
+      const image = state.sourceImage;
+      const rotated = [5, 6, 7, 8].includes(state.orientation);
+      state.sourceCanvas.width = rotated ? image.naturalHeight : image.naturalWidth;
+      state.sourceCanvas.height = rotated ? image.naturalWidth : image.naturalHeight;
+      const sourceCtx = state.sourceCanvas.getContext("2d");
+      sourceCtx.save();
+      applyOrientation(sourceCtx, state.orientation, state.sourceCanvas.width, state.sourceCanvas.height);
+      sourceCtx.drawImage(image, 0, 0);
+      sourceCtx.restore();
+    }
+
+    function applyOrientation(target, orientation, width, height) {
+      switch (orientation) {
+        case 2: target.translate(width, 0); target.scale(-1, 1); break;
+        case 3: target.translate(width, height); target.rotate(Math.PI); break;
+        case 4: target.translate(0, height); target.scale(1, -1); break;
+        case 5: target.rotate(.5 * Math.PI); target.scale(1, -1); break;
+        case 6: target.translate(width, 0); target.rotate(.5 * Math.PI); break;
+        case 7: target.translate(width, height); target.rotate(.5 * Math.PI); target.scale(-1, 1); break;
+        case 8: target.translate(0, height); target.rotate(-.5 * Math.PI); break;
+      }
+    }
+
+    function render() {
+      if (!state.sourceImage) return;
+      const maxSide = 2800;
+      const ratio = Math.min(1, maxSide / Math.max(state.sourceCanvas.width, state.sourceCanvas.height));
+      canvas.width = Math.round(state.sourceCanvas.width * ratio);
+      canvas.height = Math.round(state.sourceCanvas.height * ratio);
+      ctx.drawImage(state.sourceCanvas, 0, 0, canvas.width, canvas.height);
+      applyColor();
+      drawWatermark();
+    }
+
+    function applyColor() {
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+      const strength = Number($("lutStrength").value) / 100;
+      const exposure = Number($("exposure").value) / 100;
+      const contrast = Number($("contrast").value) / 100;
+      const saturation = Number($("saturation").value) / 100;
+      const temperature = Number($("temperature").value) / 100;
+
+      for (let i = 0; i < data.length; i += 4) {
+        let r = data[i];
+        let g = data[i + 1];
+        let b = data[i + 2];
+        const original = [r, g, b];
+
+        if (state.mode === "cube" && state.cube) {
+          [r, g, b] = sampleCube(state.cube, r / 255, g / 255, b / 255).map((value) => value * 255);
+        } else {
+          [r, g, b] = applyPreset(state.selectedPreset, r, g, b);
+        }
+
+        r = original[0] + (r - original[0]) * strength;
+        g = original[1] + (g - original[1]) * strength;
+        b = original[2] + (b - original[2]) * strength;
+
+        r += exposure * 42 + temperature * 18;
+        g += exposure * 42;
+        b += exposure * 42 - temperature * 18;
+
+        const factor = 1 + contrast;
+        r = (r - 128) * factor + 128;
+        g = (g - 128) * factor + 128;
+        b = (b - 128) * factor + 128;
+
+        const luma = .2126 * r + .7152 * g + .0722 * b;
+        const sat = 1 + saturation;
+        r = luma + (r - luma) * sat;
+        g = luma + (g - luma) * sat;
+        b = luma + (b - luma) * sat;
+
+        data[i] = clamp(r);
+        data[i + 1] = clamp(g);
+        data[i + 2] = clamp(b);
+      }
+      ctx.putImageData(imageData, 0, 0);
+    }
+
+    function applyPreset(preset, r, g, b) {
+      if (preset.mono) {
+        const gray = .299 * r + .587 * g + .114 * b;
+        r = g = b = gray;
+      } else {
+        const m = preset.matrix;
+        [r, g, b] = [
+          r * m[0] + g * m[1] + b * m[2],
+          r * m[3] + g * m[4] + b * m[5],
+          r * m[6] + g * m[7] + b * m[8]
+        ];
+      }
+      r = Math.pow(clamp(r + preset.lift[0]) / 255, preset.gamma) * 255;
+      g = Math.pow(clamp(g + preset.lift[1]) / 255, preset.gamma) * 255;
+      b = Math.pow(clamp(b + preset.lift[2]) / 255, preset.gamma) * 255;
+      return [r, g, b];
+    }
+
+    function parseCube(text) {
+      const lines = text.split(/\r?\n/);
+      let size = 0;
+      const values = [];
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line || line.startsWith("#") || line.startsWith("TITLE") || line.startsWith("DOMAIN")) continue;
+        const sizeMatch = line.match(/^LUT_3D_SIZE\s+(\d+)/i);
+        if (sizeMatch) {
+          size = Number(sizeMatch[1]);
+          continue;
+        }
+        const parts = line.split(/\s+/).map(Number);
+        if (parts.length >= 3 && parts.every(Number.isFinite)) {
+          values.push([parts[0], parts[1], parts[2]]);
+        }
+      }
+      if (!size) throw new Error("缺少 LUT_3D_SIZE");
+      if (values.length < size * size * size) throw new Error("颜色数据不完整");
+      return { size, values };
+    }
+
+    function sampleCube(cube, r, g, b) {
+      const n = cube.size - 1;
+      const ri = clamp(Math.round(r * n), 0, n);
+      const gi = clamp(Math.round(g * n), 0, n);
+      const bi = clamp(Math.round(b * n), 0, n);
+      return cube.values[ri + gi * cube.size + bi * cube.size * cube.size] || [r, g, b];
+    }
+
+    function drawWatermark() {
+      const text = $("brandText").value.trim();
+      if (!text) return;
+      const size = Number($("watermarkSize").value) * (canvas.width / 1600);
+      const margin = Math.max(20, canvas.width * .035);
+      const opacity = Number($("watermarkOpacity").value) / 100;
+      const letterSpacing = Number($("letterSpacing").value) * (canvas.width / 1600);
+      const fontFamily = $("fontSelect").value;
+      const color = $("watermarkColor").value;
+      const position = $("watermarkPosition").value;
+
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = color;
+      ctx.shadowColor = "rgba(0,0,0,.28)";
+      ctx.shadowBlur = Math.max(4, size * .12);
+      ctx.font = `700 ${size}px ${fontFamily}`;
+      ctx.textBaseline = "middle";
+
+      const width = measureSpacedText(text, letterSpacing);
+      const height = size;
+      let x = canvas.width - margin - width;
+      let y = canvas.height - margin - height / 2;
+      if (position.includes("left")) x = margin;
+      if (position.includes("top")) y = margin + height / 2;
+      if (position === "center") {
+        x = (canvas.width - width) / 2;
+        y = canvas.height / 2;
+      }
+      drawSpacedText(text, x, y, letterSpacing);
+      ctx.restore();
+    }
+
+    function measureSpacedText(text, letterSpacing) {
+      return [...text].reduce((sum, char, index) => sum + ctx.measureText(char).width + (index ? letterSpacing : 0), 0);
+    }
+
+    function drawSpacedText(text, x, y, letterSpacing) {
+      let cursor = x;
+      [...text].forEach((char, index) => {
+        if (index) cursor += letterSpacing;
+        ctx.fillText(char, cursor, y);
+        cursor += ctx.measureText(char).width;
+      });
+    }
+
+    function parseExif(buffer) {
+      const view = new DataView(buffer);
+      const exif = {};
+      if (view.getUint16(0) !== 0xffd8) return exif;
+      let offset = 2;
+      while (offset < view.byteLength) {
+        const marker = view.getUint16(offset);
+        offset += 2;
+        const length = view.getUint16(offset);
+        if (marker === 0xffe1) {
+          const header = readString(view, offset + 2, 6);
+          if (header === "Exif\0\0") {
+            readTiff(view, offset + 8, exif);
+            return exif;
+          }
+        }
+        offset += length;
+      }
+      return exif;
+    }
+
+    function readTiff(view, tiffOffset, exif) {
+      const little = view.getUint16(tiffOffset) === 0x4949;
+      const firstIfd = get32(view, tiffOffset + 4, little);
+      readIfd(view, tiffOffset, tiffOffset + firstIfd, little, exif);
+    }
+
+    function readIfd(view, tiffOffset, ifdOffset, little, exif) {
+      const entries = get16(view, ifdOffset, little);
+      for (let i = 0; i < entries; i++) {
+        const entry = ifdOffset + 2 + i * 12;
+        const tag = get16(view, entry, little);
+        const type = get16(view, entry + 2, little);
+        const count = get32(view, entry + 4, little);
+        const valueOffset = entry + 8;
+        const value = readValue(view, tiffOffset, valueOffset, type, count, little);
+        assignExif(exif, tag, value);
+        if (tag === 0x8769 && Number.isFinite(value)) {
+          readIfd(view, tiffOffset, tiffOffset + value, little, exif);
+        }
+      }
+    }
+
+    function readValue(view, tiffOffset, valueOffset, type, count, little) {
+      const typeSize = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 }[type] || 1;
+      const offset = count * typeSize <= 4 ? valueOffset : tiffOffset + get32(view, valueOffset, little);
+      if (type === 2) return readString(view, offset, count).replace(/\0+$/, "");
+      if (type === 3) return get16(view, offset, little);
+      if (type === 4) return get32(view, offset, little);
+      if (type === 5) return rational(view, offset, little);
+      if (type === 9) return view.getInt32(offset, little);
+      if (type === 10) return signedRational(view, offset, little);
+      return get32(view, valueOffset, little);
+    }
+
+    function assignExif(exif, tag, value) {
+      const tags = {
+        0x010f: "Make",
+        0x0110: "Model",
+        0x0112: "Orientation",
+        0x0132: "DateTime",
+        0x829a: "ExposureTime",
+        0x829d: "FNumber",
+        0x8827: "ISO",
+        0x9003: "DateTimeOriginal",
+        0x920a: "FocalLength",
+        0xa002: "PixelXDimension",
+        0xa003: "PixelYDimension",
+        0xa434: "LensModel"
+      };
+      if (tags[tag]) exif[tags[tag]] = value;
+    }
+
+    function get16(view, offset, little) {
+      return view.getUint16(offset, little);
+    }
+
+    function get32(view, offset, little) {
+      return view.getUint32(offset, little);
+    }
+
+    function rational(view, offset, little) {
+      const top = get32(view, offset, little);
+      const bottom = get32(view, offset + 4, little);
+      return bottom ? top / bottom : top;
+    }
+
+    function signedRational(view, offset, little) {
+      const top = view.getInt32(offset, little);
+      const bottom = view.getInt32(offset + 4, little);
+      return bottom ? top / bottom : top;
+    }
+
+    function readString(view, offset, length) {
+      let out = "";
+      for (let i = 0; i < length && offset + i < view.byteLength; i++) {
+        out += String.fromCharCode(view.getUint8(offset + i));
+      }
+      return out;
+    }
+
+    function renderExif() {
+      const items = [
+        ["相机", [state.exif.Make, state.exif.Model].filter(Boolean).join(" ") || "未读取"],
+        ["镜头", state.exif.LensModel || "未读取"],
+        ["焦距", state.exif.FocalLength ? `${round(state.exif.FocalLength)}mm` : "未读取"],
+        ["光圈", state.exif.FNumber ? `f/${round(state.exif.FNumber)}` : "未读取"],
+        ["快门", state.exif.ExposureTime ? formatShutter(state.exif.ExposureTime) : "未读取"],
+        ["ISO", state.exif.ISO || "未读取"],
+        ["时间", state.exif.DateTimeOriginal || state.exif.DateTime || "未读取"],
+        ["方向", state.exif.Orientation || "默认"]
+      ];
+      $("exifBox").innerHTML = items.map(([label, value]) => `<div class="meta-item"><span>${label}</span><strong>${value}</strong></div>`).join("");
+    }
+
+    function round(value) {
+      return Math.round(value * 10) / 10;
+    }
+
+    function formatShutter(value) {
+      if (value >= 1) return `${round(value)}s`;
+      return `1/${Math.round(1 / value)}s`;
+    }
+
+    function formatExif(exif) {
+      return [
+        `文件：${state.fileName || ""}`,
+        `相机：${[exif.Make, exif.Model].filter(Boolean).join(" ")}`,
+        `镜头：${exif.LensModel || ""}`,
+        `焦距：${exif.FocalLength ? `${round(exif.FocalLength)}mm` : ""}`,
+        `光圈：${exif.FNumber ? `f/${round(exif.FNumber)}` : ""}`,
+        `快门：${exif.ExposureTime ? formatShutter(exif.ExposureTime) : ""}`,
+        `ISO：${exif.ISO || ""}`,
+        `时间：${exif.DateTimeOriginal || exif.DateTime || ""}`
+      ].join("\n");
+    }
+
+    function download(mime, extension) {
+      canvas.toBlob((blob) => {
+        const link = document.createElement("a");
+        const base = state.fileName.replace(/\.[^.]+$/, "") || "photo";
+        link.href = URL.createObjectURL(blob);
+        link.download = `${base}-lut-watermark.${extension}`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      }, mime, .94);
+    }
+
+    renderPresets();
+    renderLutList();
+    renderExif();
+  </script>
+</body>
+</html>
