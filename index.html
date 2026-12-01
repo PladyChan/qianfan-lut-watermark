@@ -279,43 +279,6 @@
       line-height: 1.55;
     }
 
-    .lut-list {
-      max-height: 270px;
-      overflow: auto;
-      display: grid;
-      gap: 8px;
-      padding-right: 4px;
-    }
-
-    .lut-card {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #fffaf3;
-      padding: 10px;
-      display: grid;
-      gap: 8px;
-    }
-
-    .lut-card h3 {
-      font-size: 14px;
-    }
-
-    .lut-card code {
-      color: var(--muted);
-      overflow-wrap: anywhere;
-    }
-
-    .mini-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .mini-actions button {
-      flex: 1;
-      padding: 8px 9px;
-      font-size: 12px;
-    }
-
     .hidden { display: none; }
 
     @media (max-width: 1180px) {
@@ -440,7 +403,7 @@
 
     <section class="panel right">
       <div class="panel-head">
-        <h2>品牌水印与资料</h2>
+        <h2>品牌水印</h2>
       </div>
       <div class="panel-body stack">
         <label>
@@ -512,13 +475,6 @@
           <h2>EXIF</h2>
           <div class="meta" id="exifBox"></div>
         </div>
-
-        <div class="stack">
-          <h2>LUT 发货资料</h2>
-          <input id="lutSearch" type="text" placeholder="搜索 LUT 名称">
-          <div class="lut-list" id="lutList"></div>
-          <p class="hint">发货链接来自 `LUT发货链接.md`。发送前仍需核对买家订单，避免错发数字商品。</p>
-        </div>
       </div>
     </section>
   </main>
@@ -531,24 +487,6 @@
       { id: "ricoh", name: "GR Street", desc: "街拍高对比", matrix: [1.12, -.02, -.04, -.02, 1.07, -.02, -.03, .01, .96], lift: [-5, -4, -2], gamma: 1.03 },
       { id: "cinema", name: "Cinema Soft", desc: "电影感低饱和", matrix: [.98, .03, .01, .02, .97, .01, .01, .04, .96], lift: [1, 0, 5], gamma: 1.04 },
       { id: "mono", name: "Mono Brand", desc: "黑白品牌图", mono: true, lift: [3, 3, 3], gamma: 1.02 }
-    ];
-
-    const lutLinks = [
-      ["MovusV2", "https://pan.baidu.com/s/1Zi6Mo6udeY69Gyk7QF3tuQ?pwd=F19F", "F19F"],
-      ["电影感2·照片", "https://pan.baidu.com/s/1TOg3-quKYyT5VdbXn5YqBg?pwd=no79", "no79"],
-      ["BlaWit", "https://pan.baidu.com/s/1U3XgN8o-u8qNzGgQjNZFMw?pwd=b75p", "b75p"],
-      ["胶片感套装", "https://pan.baidu.com/s/1dRzj3YTcoaLsPm7X9aFC8g?pwd=6a7L", "6a7L"],
-      ["FL·索尼创意", "https://pan.baidu.com/s/1Ti4-HL3ESmg475HuQ7j1-A?pwd=4P4p", "4P4p"],
-      ["Portry", "https://pan.baidu.com/s/1txdQxMcu4-c9EATZRA9B3A?pwd=9cgd", "9cgd"],
-      ["富士套装·照片", "https://pan.baidu.com/s/1i63RDf527tpND9CmfFQrgQ?pwd=2D7t", "2D7t"],
-      ["CC", "https://pan.baidu.com/s/1SY6yDflCMdW-HBGUZe5TTw?pwd=3GR5", "3GR5"],
-      ["CN", "https://pan.baidu.com/s/1xY8ob_IYmTfjiko7yUkLaA?pwd=7k2y", "7k2y"],
-      ["理光GR套装", "https://pan.baidu.com/s/1zP6tNuLBGiAI8pb6FNGvEQ?pwd=3B63", "3B63"],
-      ["毒德套装·照片", "https://pan.baidu.com/s/1g3bTjhf8GUIydasPeSTkBQ?pwd=EA6b", "EA6b"],
-      ["富士套装2·照片", "https://pan.baidu.com/s/1ZWxO93hnn3Uglxt9w8vZ5g?pwd=jQ57", "jQ57"],
-      ["NN", "https://pan.baidu.com/s/1IA9SKogqy0oUlO08R-2h5w?pwd=6B4k", "6B4k"],
-      ["RA", "https://pan.baidu.com/s/1bUr4AV9VEw5nLKhJW1Hx2w?pwd=1974", "1974"],
-      ["富士四合一", "https://pan.baidu.com/s/1yFRWSewi-dsIVoG8Oh1jnQ?pwd=1761", "1761"]
     ];
 
     const $ = (id) => document.getElementById(id);
@@ -617,34 +555,6 @@
         $("presetGrid").appendChild(button);
       });
     }
-
-    function renderLutList() {
-      const keyword = $("lutSearch").value.trim().toLowerCase();
-      $("lutList").innerHTML = "";
-      lutLinks.filter(([name]) => name.toLowerCase().includes(keyword)).forEach(([name, link, code]) => {
-        const card = document.createElement("div");
-        card.className = "lut-card";
-        const text = `【超级会员】通过百度网盘分享的文件：${name}\n链接：${link}\n提取码：${code}\n复制这段内容打开「百度网盘APP 即可获取」谢谢支持 欢迎返图&反馈`;
-        card.innerHTML = `
-          <h3>${name}</h3>
-          <code>提取码：${code}</code>
-          <div class="mini-actions">
-            <button class="ghost" type="button">复制</button>
-            <button class="ghost" type="button">打开</button>
-          </div>
-        `;
-        const [copyBtn, openBtn] = card.querySelectorAll("button");
-        copyBtn.addEventListener("click", async () => {
-          await navigator.clipboard.writeText(text);
-          copyBtn.textContent = "已复制";
-          setTimeout(() => copyBtn.textContent = "复制", 1200);
-        });
-        openBtn.addEventListener("click", () => window.open(link, "_blank", "noopener"));
-        $("lutList").appendChild(card);
-      });
-    }
-
-    $("lutSearch").addEventListener("input", renderLutList);
 
     $("imageInput").addEventListener("change", async (event) => {
       const file = event.target.files[0];
@@ -1045,7 +955,6 @@
     }
 
     renderPresets();
-    renderLutList();
     renderExif();
   </script>
 </body>
